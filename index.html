@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pak Ade — Smart Ordering</title>
+<style>
+:root{--ink:#172033;--muted:#64748b;--brand:#0f766e;--bg:#f3f6f8;--line:#e2e8f0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(120deg,#115e59,#0f766e);color:white;padding:28px 18px}
+.wrap{max-width:980px;margin:auto;padding:0 16px}h1{margin:0;font-size:clamp(25px,5vw,38px)}header p{margin:6px 0 0;color:#d1fae5}
+main{padding:22px 0 50px}.layout{display:grid;grid-template-columns:1.3fr .9fr;gap:18px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 5px 20px #0f172a08}
+h2{font-size:20px;margin:0 0 14px}.products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.product{border:1px solid var(--line);border-radius:12px;padding:14px}.product h3{margin:0 0 4px;font-size:17px}.muted{color:var(--muted);font-size:14px}.price{font-weight:700;margin:9px 0}
+button{border:0;border-radius:9px;padding:10px 14px;background:var(--brand);color:white;font-weight:650;cursor:pointer}button:hover{filter:brightness(.94)}button.secondary{background:#e2e8f0;color:var(--ink)}
+.cart-row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:10px 0}.qty{display:flex;align-items:center;gap:8px}.qty button{padding:3px 9px}
+.total{font-size:20px;font-weight:800;display:flex;justify-content:space-between;margin:16px 0}
+label{display:block;font-size:14px;font-weight:650;margin:12px 0 5px}input,textarea,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:white}
+textarea{min-height:68px;resize:vertical}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.empty{color:var(--muted);padding:12px 0}
+.notice{background:#ecfeff;border:1px solid #a5f3fc;border-radius:10px;padding:11px;font-size:13px;color:#155e75;margin-top:14px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:22px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.products{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.products{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Pak Ade — Smart Ordering</h1><p>Pemesanan sederhana, cepat, dan praktis.</p></div></header>
+<main class="wrap"><div class="layout">
+<section class="panel"><h2>Daftar Produk</h2><div class="products" id="products"></div></section>
+<aside class="panel"><h2>Keranjang Pesanan</h2><div id="cart"><div class="empty">Keranjang masih kosong.</div></div>
+<div class="total"><span>Total</span><span id="total">Rp0</span></div>
+<h2>Data Pemesan</h2>
+<label for="customer">Nama</label><input id="customer" placeholder="Nama pemesan">
+<label for="phone">Nomor WhatsApp</label><input id="phone" inputmode="tel" placeholder="08xxxxxxxxxx">
+<label for="note">Catatan (opsional)</label><textarea id="note" placeholder="Contoh: tanpa pedas"></textarea>
+<div class="actions"><button onclick="sendOrder()">Kirim Pesanan via WhatsApp</button><button class="secondary" onclick="clearCart()">Kosongkan</button></div>
+<div class="notice">Demo: pesanan dikirim melalui WhatsApp. Belum ada database atau dashboard admin online.</div>
+</aside></div></main>
+<footer>© <span id="year"></span> Pak Ade · Smart Ordering Demo</footer>
+<script>
+const WA_NUMBER = ""; // Isi nomor WhatsApp tujuan, contoh: 6281234567890
+const products = [
+ {id:1,name:"Produk A",desc:"Deskripsi produk dapat diganti.",price:15000},
+ {id:2,name:"Produk B",desc:"Deskripsi produk dapat diganti.",price:20000},
+ {id:3,name:"Produk C",desc:"Deskripsi produk dapat diganti.",price:25000},
+ {id:4,name:"Produk D",desc:"Deskripsi produk dapat diganti.",price:30000}
+];
+const cart = {};
+const rupiah = n => new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(n);
+document.getElementById("year").textContent = new Date().getFullYear();
+document.getElementById("products").innerHTML = products.map(p=>`<article class="product"><h3>${p.name}</h3><div class="muted">${p.desc}</div><div class="price">${rupiah(p.price)}</div><button onclick="add(${p.id})">Tambah</button></article>`).join("");
+function add(id){cart[id]=(cart[id]||0)+1;renderCart()}
+function change(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];renderCart()}
+function renderCart(){
+ const entries=Object.entries(cart);const el=document.getElementById("cart");
+ if(!entries.length){el.innerHTML='<div class="empty">Keranjang masih kosong.</div>'}
+ else el.innerHTML=entries.map(([id,q])=>{const p=products.find(x=>x.id==id);return `<div class="cart-row"><div><b>${p.name}</b><div class="muted">${rupiah(p.price*q)}</div></div><div class="qty"><button class="secondary" onclick="change(${id},-1)">−</button><b>${q}</b><button onclick="change(${id},1)">+</button></div></div>`}).join("");
+ document.getElementById("total").textContent=rupiah(entries.reduce((s,[id,q])=>s+products.find(p=>p.id==id).price*q,0));
+}
+function clearCart(){for(const k of Object.keys(cart))delete cart[k];renderCart()}
+function sendOrder(){
+ const entries=Object.entries(cart);const name=document.getElementById("customer").value.trim();const phone=document.getElementById("phone").value.trim();const note=document.getElementById("note").value.trim();
+ if(!entries.length)return alert("Keranjang masih kosong.");
+ if(!name)return alert("Mohon isi nama pemesan.");
+ const lines=entries.map(([id,q])=>{const p=products.find(x=>x.id==id);return `- ${p.name} x${q} = ${rupiah(p.price*q)}`});
+ const total=entries.reduce((s,[id,q])=>s+products.find(p=>p.id==id).price*q,0);
+ const msg=`PESANAN BARU — PAK ADE\nNama: ${name}\nNo. WA: ${phone||"-"}\n\n${lines.join("\n")}\n\nTotal: ${rupiah(total)}\nCatatan: ${note||"-"}`;
+ if(!WA_NUMBER){alert("Atur nomor WhatsApp tujuan pada variabel WA_NUMBER di file index.html terlebih dahulu.");return}
+ window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`,"_blank","noopener");
+}
+renderCart();
+</script></body></html>
